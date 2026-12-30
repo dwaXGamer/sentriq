@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Security assessment for {{ a.domain.name }}</title><style>
+@font-face{font-family:PlexSans;src:url({{ assets }}/IBMPlexSans.ttf);font-weight:100 900}
+@font-face{font-family:Sora;src:url({{ assets }}/Sora.ttf);font-weight:100 900}
+@font-face{font-family:Plex;src:url({{ assets }}/IBMPlexMono-Medium.ttf)}
+@page{size:A4;margin:20mm 18mm 18mm;@bottom-left{content:"Sentriq, a Digital Mindset product";font:8pt PlexSans;color:#5B6B7A}@bottom-right{content:counter(page) " / " counter(pages);font:8pt PlexSans;color:#5B6B7A}}
+body{font:400 10pt/1.5 PlexSans;color:#101D2B}h1,h2,h3,.big{font-family:Sora}.top svg{width:120pt;display:block;margin-bottom:22pt}h1,h2,h3,.big{letter-spacing:-.03em}h1{font-size:22pt;font-weight:600;line-height:1.15;margin:0}h2{font-size:14.5pt;font-weight:600;margin:22pt 0 8pt;break-after:avoid}h3{font-size:11pt;font-weight:600;margin:0}
+.top{background:{{ colour }};color:#fff;padding:18pt 20pt;border-radius:6pt}.top p{margin:4pt 0 0}.big{font-size:50pt;font-weight:600;line-height:1;margin-top:14pt}
+table{width:100%;border-collapse:collapse}td,th{padding:5pt 0;border-bottom:.5pt solid #D0DAE1;text-align:left;font-weight:400}th{font-weight:500}td.n,th.n{text-align:right}
+.f{border-top:.5pt solid #9FB0BB;padding:9pt 0;break-inside:avoid}.tag{color:#fff;border-radius:3pt;padding:1.5pt 6pt;font-size:8pt;font-weight:500}
+.CRITICAL{background:#B3261E}.HIGH{background:#B84A00}.MEDIUM{background:#8A6100}.LOW{background:#2F6690}.INFORMATIONAL{background:#5B6B7A}
+.w{background:#F3F6F8;border-radius:4pt;padding:6pt 8pt}code{font:8pt Plex;overflow-wrap:anywhere}.f p{margin:4pt 0}.m{color:#5B6B7A;font-size:8.5pt}</style></head><body>
+<div class="top">{{ logo }}<h1>Security assessment</h1><p>{{ org.name }}<br>{{ a.domain.name }}, {{ a.completed_at.strftime('%d %B %Y') if a.completed_at else '' }}{% if cfg.prepared_by %}<br>Prepared by {{ cfg.prepared_by }}{% endif %}</p>
+<div class="big">{{ score.overall|round|int if score.overall is not none else 'Not scored' }}</div><p>{{ 'Overall score out of 100' if score.overall is not none else 'Some checks could not finish, so there is no overall score.' }}</p></div>
+{% if cfg.intro %}<p style="white-space:pre-line;margin-top:16pt">{{ cfg.intro }}</p>{% endif %}
+<h2>Scores by area</h2><table><tr><th>Area</th><th class="n">Score</th><th class="n">Checks completed</th></tr>
+{% for k, n in names.items() %}{% set c = score.categories[k] %}<tr><td>{{ n }}{% if c.self_reported %} (your own answers){% endif %}</td><td class="n">{{ c.score|round|int if c.score is not none else 'Not measured' }}</td><td class="n">{{ '%d%%'|format(c.coverage) if c.coverage is not none else '-' }}</td></tr>{% endfor %}</table>
+<h2>Problems found</h2><table><tr>{% for s, n in counts %}<td><span class="tag {{ s }}">{{ s|capitalize }}</span> {{ n }}</td>{% endfor %}</tr></table>
+{% if not fails %}<p>We found no problems in the checks we ran. This does not mean the business is completely secure.</p>{% endif %}
+<h2>What to fix, most important first</h2>
+{% for r in fails %}<div class="f"><h3><span class="tag {{ r.severity }}">{{ r.severity|capitalize }}</span> {{ r.title }}</h3>{% set m = meaning(r.check_id) %}{% if cfg.explain and m %}<p class="w"><b>{{ m.name }}:</b> {{ m.what }} {{ m.why }}</p>{% endif %}<p>{{ r.explanation }}</p><p><b>How to fix it:</b> {{ r.remediation }}</p><p class="m">{{ r.asset }}. Confidence: {{ r.confidence|lower }}.</p>
+{% for k, v in r.evidence.items() if v is not none and cfg.evidence %}<code>{{ k|replace('_', ' ') }}: {{ v|plain|truncate(300) }}</code><br>{% endfor %}</div>{% endfor %}
+{% if unknown %}<h2>What we could not check</h2><p>These did not affect the score.</p>{% for r in unknown %}<p><b>{{ r.title }}.</b> {{ r.explanation }}</p>{% endfor %}{% endif %}
+{% if cfg.passed %}<h2>Checks passed</h2><p>{% for r in passed %}{{ r.title }}{{ '. ' }}{% endfor %}</p>{% endif %}
+<h2>Scope and limits</h2><p>We assessed {{ a.scope.hosts|join(' and ') }} from the public internet, using {{ a.scope.methods|join(', ') }} on ports 80 and 443. We did not log in, try passwords, exploit anything or look inside your network, computers or other subdomains.</p>
+<p>Results show one moment in time. A high score does not mean a business is completely secure. Scoring method version {{ score.version }}.</p></body></html>

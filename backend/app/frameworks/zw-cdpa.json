@@ -1,0 +1,164 @@
+{
+ "id": "zw-cdpa",
+ "version": "0.1-draft",
+ "name": "Zimbabwe data protection readiness",
+ "basis": "Informed by the Cyber and Data Protection Act [Chapter 12:07]",
+ "status": "Draft. Needs review by a qualified Zimbabwean data protection professional before commercial use.",
+ "disclaimer": "This is a readiness check based on your own answers. It is not legal advice or official certification.",
+ "controls": [
+  {
+   "id": "roles-1",
+   "category": "Controller and processor duties",
+   "question": "Do you know when you decide how personal data is used, and when you only handle it for someone else?",
+   "why": "Your duties depend on this role.",
+   "action": "List each activity and mark whether you are the controller or the processor."
+  },
+  {
+   "id": "roles-2",
+   "category": "Controller and processor duties",
+   "question": "Have you checked whether you need a data controller licence from POTRAZ?",
+   "why": "Organisations that handle personal data may need to be licensed.",
+   "action": "Check the current licence tiers with POTRAZ, then apply or record why you are exempt."
+  },
+  {
+   "id": "governance-1",
+   "category": "Governance",
+   "question": "Is one named person responsible for data protection?",
+   "why": "Without an owner, nothing gets done.",
+   "action": "Name a senior person and tell your staff."
+  },
+  {
+   "id": "governance-2",
+   "category": "Governance",
+   "question": "Do you keep a list of the personal data you hold, where it is and why?",
+   "why": "You cannot protect what you have not listed.",
+   "action": "Start with customers, staff and suppliers."
+  },
+  {
+   "id": "dpo-1",
+   "category": "Data Protection Officer",
+   "question": "If you need a Data Protection Officer, have you appointed one and told POTRAZ?",
+   "why": "Some organisations must appoint an officer.",
+   "action": "Check whether this applies to you, then appoint and notify."
+  },
+  {
+   "id": "collection-1",
+   "category": "Collecting personal information",
+   "question": "Do you collect only the information you need?",
+   "why": "Data you never collect cannot leak.",
+   "action": "Remove form fields you do not use."
+  },
+  {
+   "id": "lawful-1",
+   "category": "Lawful use and consent",
+   "question": "Can you state the lawful reason for each use of personal data?",
+   "why": "Every use needs a valid reason.",
+   "action": "Write the reason next to each item in your data list."
+  },
+  {
+   "id": "lawful-2",
+   "category": "Lawful use and consent",
+   "question": "Where you rely on consent, is it freely given, recorded and easy to withdraw?",
+   "why": "Consent you cannot prove may not count.",
+   "action": "Use unticked boxes and keep a dated record."
+  },
+  {
+   "id": "notices-1",
+   "category": "Privacy notices",
+   "question": "Do people see a clear privacy notice when you collect their data?",
+   "why": "People have a right to know what happens to their data.",
+   "action": "Publish a short, plain notice and link it from every form."
+  },
+  {
+   "id": "retention-1",
+   "category": "Keeping and deleting data",
+   "question": "Do you have set times for deleting or anonymising personal data?",
+   "why": "Old data adds risk and no value.",
+   "action": "Set a time for each type of data and check it yearly."
+  },
+  {
+   "id": "access-1",
+   "category": "Access control",
+   "question": "Can staff see only the personal data their job needs?",
+   "why": "Most people do not need access to everything.",
+   "action": "Review access every three months and remove leavers the same day."
+  },
+  {
+   "id": "access-2",
+   "category": "Access control",
+   "question": "Is two-step login on for email and important systems?",
+   "why": "Stolen passwords are a common way in.",
+   "action": "Start with email, banking and admin accounts."
+  },
+  {
+   "id": "technical-1",
+   "category": "Encryption and safeguards",
+   "question": "Are laptops, phones and backups with personal data encrypted?",
+   "why": "A lost device should not become a data breach.",
+   "action": "Turn on BitLocker, FileVault or phone encryption."
+  },
+  {
+   "id": "technical-2",
+   "category": "Encryption and safeguards",
+   "question": "Are computers, phones and software updated promptly?",
+   "why": "Updates close known holes.",
+   "action": "Turn on automatic updates."
+  },
+  {
+   "id": "training-1",
+   "category": "Staff awareness",
+   "question": "Do staff learn about data protection and phishing at least once a year?",
+   "why": "People are the first line of defence.",
+   "action": "Run a short yearly session and keep a register."
+  },
+  {
+   "id": "third-1",
+   "category": "Third parties",
+   "question": "Do you have written data protection terms with suppliers who handle your data?",
+   "why": "You may still be responsible when a supplier fails.",
+   "action": "List suppliers and add data protection terms to contracts."
+  },
+  {
+   "id": "transfer-1",
+   "category": "Sending data to other countries",
+   "question": "Do you know which services store your data outside Zimbabwe, and whether that is allowed?",
+   "why": "Cloud services often store data abroad, and transfers have rules.",
+   "action": "List each service and its data location, then check the transfer rules."
+  },
+  {
+   "id": "incident-1",
+   "category": "Incident response",
+   "question": "Do you have a written plan for a data breach, including who to tell and how fast?",
+   "why": "Notification deadlines are short.",
+   "action": "Write a one-page plan. Confirm the current deadlines with POTRAZ."
+  },
+  {
+   "id": "incident-2",
+   "category": "Incident response",
+   "question": "Do you keep a record of security incidents?",
+   "why": "Records show patterns and prove you acted.",
+   "action": "Keep a simple log with date, cause and action."
+  },
+  {
+   "id": "rights-1",
+   "category": "People's rights",
+   "question": "Can you find, correct or delete one person's data when they ask?",
+   "why": "People can ask about the data you hold on them.",
+   "action": "Choose one contact address and test the process once."
+  },
+  {
+   "id": "backup-1",
+   "category": "Backup and recovery",
+   "question": "Are important files backed up, with one copy kept offline or separate?",
+   "why": "Ransomware often attacks connected backups too.",
+   "action": "Keep three copies, on two types of storage, one of them elsewhere."
+  },
+  {
+   "id": "backup-2",
+   "category": "Backup and recovery",
+   "question": "Have you tested restoring a backup in the last six months?",
+   "why": "An untested backup may not work.",
+   "action": "Restore a few files and write down the result."
+  }
+ ]
+}

@@ -1,0 +1,335 @@
+[
+ {
+  "id": "email",
+  "name": "Email",
+  "full": null,
+  "group": "area",
+  "what": "How hard it is for someone to send email that pretends to come from you.",
+  "like": "Checking that letters on your letterhead really came from your office.",
+  "why": "Fake invoices often copy a real business's address. Customers who pay them blame the business.",
+  "who": "Your email provider, with whoever manages your domain",
+  "checks": []
+ },
+ {
+  "id": "website",
+  "name": "Website",
+  "full": null,
+  "group": "area",
+  "what": "Whether visitors reach your site safely, and whether their browser is told to protect them.",
+  "like": "The locks, the sign and the lighting at your shop front.",
+  "why": "A browser warning sends customers away. Weak settings make some attacks easier.",
+  "who": "Your web developer or hosting company",
+  "checks": []
+ },
+ {
+  "id": "dns",
+  "name": "DNS and domain",
+  "full": "Domain Name System",
+  "group": "area",
+  "what": "The public records that tell the internet where your website and email live.",
+  "like": "A phone book entry for your business.",
+  "why": "If the entry is wrong or changed by someone else, visitors and email can go to the wrong place.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": []
+ },
+ {
+  "id": "exposure",
+  "name": "Exposure",
+  "full": null,
+  "group": "area",
+  "what": "Files and pages that anyone can open but should be private, like backups or settings.",
+  "like": "Leaving the filing cabinet on the pavement.",
+  "why": "One public backup can give away your whole customer list.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "exposure"
+  ]
+ },
+ {
+  "id": "privacy",
+  "name": "Data protection",
+  "full": null,
+  "group": "area",
+  "what": "How well your business looks after people's personal information, from your own answers.",
+  "like": "House rules for who may open the customer files, and when to shred them.",
+  "why": "People trust you with their details, and the law puts duties on businesses that hold them.",
+  "who": "The owner, or the person responsible for data protection",
+  "checks": []
+ },
+ {
+  "id": "spf",
+  "name": "SPF",
+  "full": "Sender Policy Framework",
+  "group": "email",
+  "what": "A public list of the servers allowed to send email for your domain.",
+  "like": "A guest list at the door. Senders who are not on it look suspicious.",
+  "why": "Without it, other mail systems have a harder time spotting email faked in your name.",
+  "who": "Your email provider, with whoever manages your domain",
+  "checks": [
+   "spf"
+  ]
+ },
+ {
+  "id": "dkim",
+  "name": "DKIM",
+  "full": "DomainKeys Identified Mail",
+  "group": "email",
+  "what": "A digital signature added to each email you send. The matching key is published in your DNS.",
+  "like": "A wax seal on a letter. If the seal is broken or missing, the reader knows.",
+  "why": "It shows that a message came through a system you approved and was not changed on the way. A longer key makes the seal harder to forge.",
+  "who": "Your email provider, with whoever manages your domain",
+  "checks": [
+   "dkim"
+  ]
+ },
+ {
+  "id": "dmarc",
+  "name": "DMARC",
+  "full": "Domain-based Message Authentication, Reporting and Conformance",
+  "group": "email",
+  "what": "Your instruction to other mail systems: what to do with email that fails the SPF and DKIM checks.",
+  "like": "Telling the guard what to do with a visitor who fails the ID check: let in, hold or turn away.",
+  "why": "SPF and DKIM only check. DMARC is what asks others to block the fakes, and can send you reports.",
+  "who": "Your email provider, with whoever manages your domain",
+  "checks": [
+   "dmarc"
+  ]
+ },
+ {
+  "id": "mx",
+  "name": "MX record",
+  "full": "Mail Exchange record",
+  "group": "email",
+  "what": "The DNS record that says which servers receive your email.",
+  "like": "The address of your post box.",
+  "why": "If it points to a server that does not exist, email to you gets lost.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": [
+   "mx"
+  ]
+ },
+ {
+  "id": "dnssec",
+  "name": "DNSSEC",
+  "full": "Domain Name System Security Extensions",
+  "group": "dns",
+  "what": "A signature on your DNS records, so others can tell that the answers are genuine.",
+  "like": "An official stamp on your phone book entry.",
+  "why": "It helps stop someone feeding visitors a false address for your site.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": [
+   "dnssec"
+  ]
+ },
+ {
+  "id": "caa",
+  "name": "CAA record",
+  "full": "Certification Authority Authorization",
+  "group": "dns",
+  "what": "A DNS record naming which companies may issue security certificates for your domain.",
+  "like": "Telling every locksmith that only one of them may cut keys for your building.",
+  "why": "It lowers the chance of a certificate being issued to someone else by mistake or trickery.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": [
+   "caa"
+  ]
+ },
+ {
+  "id": "ns",
+  "name": "Nameserver",
+  "full": null,
+  "group": "dns",
+  "what": "A server that answers questions about your domain, such as where your website is.",
+  "like": "The receptionist who tells callers where to go.",
+  "why": "With only one, your website and email can disappear when it goes down.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": [
+   "ns"
+  ]
+ },
+ {
+  "id": "https",
+  "name": "HTTPS",
+  "full": null,
+  "group": "website",
+  "what": "The secure version of a web address. It scrambles what travels between the visitor and your site.",
+  "like": "A sealed envelope instead of a postcard.",
+  "why": "Without it, others on the same network could read or change what visitors see and type.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "https"
+  ]
+ },
+ {
+  "id": "cert",
+  "name": "Certificate",
+  "full": "TLS certificate",
+  "group": "website",
+  "what": "A digital ID that shows a secure site really holds its web address. It has an end date.",
+  "like": "An ID card for your website.",
+  "why": "When it runs out, browsers show visitors a full-page warning.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "cert"
+  ]
+ },
+ {
+  "id": "tls",
+  "name": "TLS",
+  "full": "Transport Layer Security",
+  "group": "website",
+  "what": "The technology that does the scrambling behind HTTPS. Older versions have known weaknesses.",
+  "like": "The lock inside the door. Old models are easier to pick.",
+  "why": "Allowing old versions keeps a weaker lock on the door.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "tls"
+  ]
+ },
+ {
+  "id": "hsts",
+  "name": "HSTS",
+  "full": "HTTP Strict Transport Security",
+  "group": "website",
+  "what": "Tells browsers to always use the secure version of your site.",
+  "like": "A sign that says: always use the guarded entrance.",
+  "why": "It stops someone nudging a visitor onto the insecure version.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.hsts"
+  ]
+ },
+ {
+  "id": "csp",
+  "name": "Content Security Policy",
+  "full": null,
+  "group": "website",
+  "what": "A list, sent to the browser, of where scripts and other content on your site may come from.",
+  "like": "A list of approved suppliers. Deliveries from anyone else are refused.",
+  "why": "If an attacker manages to slip code into a page, this can stop it running.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.csp"
+  ]
+ },
+ {
+  "id": "frame",
+  "name": "Clickjacking protection",
+  "full": null,
+  "group": "website",
+  "what": "Stops other sites from showing your pages inside theirs.",
+  "like": "Nobody may put your shop counter inside their own shop.",
+  "why": "A fake page could otherwise trick people into pressing your real buttons.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.frame"
+  ]
+ },
+ {
+  "id": "nosniff",
+  "name": "Type guessing protection",
+  "full": "X-Content-Type-Options",
+  "group": "website",
+  "what": "Tells browsers not to guess what kind of file they received.",
+  "like": "Read the label on the box. Do not guess what is inside.",
+  "why": "A harmless-looking file cannot be run as code by mistake.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.nosniff"
+  ]
+ },
+ {
+  "id": "referrer",
+  "name": "Referrer policy",
+  "full": null,
+  "group": "website",
+  "what": "Controls how much of your page address is passed to the next site a visitor opens.",
+  "like": "Deciding if a visitor tells the next shop which aisle they just left.",
+  "why": "Page addresses can hold private details.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.referrer"
+  ]
+ },
+ {
+  "id": "permissions",
+  "name": "Permissions policy",
+  "full": null,
+  "group": "website",
+  "what": "Says which device features, such as the camera or location, your site may use.",
+  "like": "Locking rooms you never use.",
+  "why": "Code added to your site cannot ask for features you turned off.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "header.permissions"
+  ]
+ },
+ {
+  "id": "version",
+  "name": "Version disclosure",
+  "full": null,
+  "group": "website",
+  "what": "When a site announces the exact software version it runs.",
+  "like": "A note on the door naming the exact lock you bought.",
+  "why": "It saves an attacker time when a weakness in that version is known.",
+  "who": "Your web developer or hosting company",
+  "checks": [
+   "tech"
+  ]
+ },
+ {
+  "id": "domain",
+  "name": "Domain",
+  "full": null,
+  "group": "sentriq",
+  "what": "Your name on the internet, such as yourbusiness.co.zw. Your website and email both use it.",
+  "like": "The name on your shop sign.",
+  "why": "Whoever controls the domain controls where your website and email go.",
+  "who": "Whoever manages your domain: your hosting company, Cloudflare or your registrar",
+  "checks": []
+ },
+ {
+  "id": "score",
+  "name": "Score",
+  "full": null,
+  "group": "sentriq",
+  "what": "Each area starts at 100 and loses points for each problem. The overall score is a weighted average of the areas we measured.",
+  "like": "A school report with a mark for each subject.",
+  "why": "It shows direction. It cannot prove that a business is completely secure.",
+  "who": null,
+  "checks": []
+ },
+ {
+  "id": "severity",
+  "name": "Severity",
+  "full": null,
+  "group": "sentriq",
+  "what": "How much harm a problem could do. Critical means act today. Low means fix it when convenient.",
+  "like": "Triage at a clinic. The most urgent case goes first.",
+  "why": "It tells you what to fix first.",
+  "who": null,
+  "checks": []
+ },
+ {
+  "id": "unmeasured",
+  "name": "Not measured",
+  "full": null,
+  "group": "sentriq",
+  "what": "We could not finish enough checks in that area, or you have not answered its questions yet.",
+  "like": "A subject you did not write the exam for. It does not count as a fail.",
+  "why": "We leave it out of the score. We never guess.",
+  "who": null,
+  "checks": []
+ },
+ {
+  "id": "mfa",
+  "name": "Two-step login",
+  "full": "Multi-factor authentication",
+  "group": "sentriq",
+  "what": "After your password, you also enter a code from your phone.",
+  "like": "A bank card and its PIN. One is no use without the other.",
+  "why": "A stolen password is not enough to get in.",
+  "who": null,
+  "checks": []
+ }
+]

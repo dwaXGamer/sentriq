@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+sqlalchemy>=2
+alembic
+psycopg[binary]
+pydantic-settings
+email-validator
+argon2-cffi
+pyotp
+cryptography
+celery
+redis
+dnspython
+httpx
+weasyprint
+jinja2
+pytest

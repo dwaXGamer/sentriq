@@ -8,7 +8,7 @@ import { Field, Form, Loading, Notice } from "@/components/ui";
 import { api, ApiError, initials, orgId } from "@/lib/api";
 import { OrgContext, type Me, type Org } from "@/lib/org";
 
-const NAV = [["/app", "Overview"], ["/app/domains", "Domains"], ["/app/assessments", "Assessments"], ["/app/findings", "Findings"], ["/app/privacy", "Data protection"], ["/app/team", "Team"], ["/app/guide", "Guide"], ["/app/settings", "Settings"]];
+const NAV = [["/app", "Overview"], ["/app/domains", "Domains"], ["/app/assessments", "Assessments"], ["/app/findings", "Findings"], ["/app/monitoring", "Monitoring"], ["/app/privacy", "Data protection"], ["/app/team", "Team"], ["/app/guide", "Guide"], ["/app/settings", "Settings"]];
 
 function Theme() {
   const { prefs, setPrefs } = useApp();
@@ -58,6 +58,14 @@ export default function Portal({ children }: { children: React.ReactNode }) {
       if ((e as ApiError).status === 401) router.replace("/login"); else setError((e as Error).message);
     }
   }, [router]);
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!current) return;
+    let live = true;
+    const count = () => api<{ count: number }>("/monitoring/unread").then((r) => { if (live) setUnread(r.count); }).catch(() => {});
+    count(); addEventListener("sentriq-seen", count);
+    return () => { live = false; removeEventListener("sentriq-seen", count); };
+  }, [current, path]);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => setOpen(false), [path]);
 
@@ -77,7 +85,7 @@ export default function Portal({ children }: { children: React.ReactNode }) {
             <select className="min-h-11 w-full rounded-lg border border-white/30 bg-midnight px-2" value={current ?? ""} onChange={(e) => { orgId.set(e.target.value); setCurrent(e.target.value); router.push("/app"); }}>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
           {org && <nav aria-label="Main" className="mt-3 grid grid-cols-2 gap-1 lg:mt-6 lg:min-h-0 lg:flex-1 lg:auto-rows-min lg:grid-cols-1 lg:overflow-y-auto">{NAV.map(([href, label]) => {
             const on = href === "/app" ? path === href : path.startsWith(href);
-            return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${on ? "bg-[var(--nav)] font-medium text-[var(--bright)]" : "text-[#d5e0e6] hover:bg-white/5"}`}><Icon name={href.split("/")[2] ?? "overview"} />{label}</Link>;
+            return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${on ? "bg-[var(--nav)] font-medium text-[var(--bright)]" : "text-[#d5e0e6] hover:bg-white/5"}`}><Icon name={href.split("/")[2] ?? "overview"} /><span className="flex-1">{label}</span>{href === "/app/monitoring" && unread > 0 && <span className="min-w-6 rounded-full bg-[var(--bright)] px-1.5 text-center text-sm font-semibold tabular-nums text-midnight">{unread > 99 ? "99+" : unread}<span className="sr-only"> new changes</span></span>}</Link>;
           })}</nav>}
           <Account me={me} logout={logout} />
         </div>

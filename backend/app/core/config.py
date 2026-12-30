@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://sentriq:sentriq_dev_only@127.0.0.1:55443/sentriq"
     redis_url: str = "redis://127.0.0.1:63790/0"
     web_origin: str = "http://localhost:3900"
+    monitor_tick_seconds: int = 60
     storage_dir: Path = BACKEND_DIR / "storage"
 
     session_hours: int = 12
@@ -28,6 +29,9 @@ class Settings(BaseSettings):
     scan_max_bytes: int = 262_144
     scan_request_delay: float = 0.15
     scan_max_requests: int = 60
+
+    google_client_id: str = ""
+    google_client_secret: str = ""
 
     smtp_host: str = ""
     smtp_port: int = 465

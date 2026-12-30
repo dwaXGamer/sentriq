@@ -1,9 +1,13 @@
+import hmac
+import json
 import secrets
 from datetime import timedelta
 from typing import Annotated
 
 import pyotp
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from cryptography.fernet import InvalidToken
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +19,7 @@ from app.core.security import (
     decrypt, encrypt, hash_password, hash_token, match_totp, new_token, verify_password,
 )
 from app.models import OneTimeToken, User, UserSession, now
-from app.services import mailer
+from app.services import google, mailer
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 Password = Annotated[str, Field(min_length=12, max_length=128)]
@@ -50,7 +54,7 @@ class CodeIn(BaseModel):
 
 
 class DisableMfaIn(CodeIn):
-    password: Annotated[str, Field(max_length=128)]
+    password: Annotated[str, Field(max_length=128)] = ""
 
 
 def issue(db, purpose: str, hours: int, **fields) -> str:
@@ -150,6 +154,94 @@ def login(body: LoginIn, request: Request, response: Response, db: Db):
     return {"mfa_required": user.mfa_enabled}
 
 
+GOOGLE_COOKIE = "sentriq_google"
+GOOGLE_PATH = "/api/v1/auth/google"
+
+
+@router.get("/options")
+def options():
+    """In development the button shows before the keys exist, and explains what is missing."""
+    return {"google": google.configured() or not get_settings().is_production}
+
+
+def to_login(result: str) -> RedirectResponse:
+    r = RedirectResponse(f"{get_settings().web_origin}/login#{result}", 303)
+    r.delete_cookie(GOOGLE_COOKIE, path=GOOGLE_PATH)
+    return r
+
+
+@router.get("/google/start")
+def google_start(request: Request):
+    if not google.configured():
+        return to_login("error=setup")
+    try:
+        rate_limit(f"google:{client_ip(request)}", 30, 900)
+    except HTTPException:
+        return to_login("error=busy")
+    trip = {"state": new_token(), "nonce": new_token(), "verifier": new_token()}
+    r = RedirectResponse(google.login_url(**trip), 303)
+    r.set_cookie(GOOGLE_COOKIE, encrypt(json.dumps(trip)), max_age=600, httponly=True, samesite="lax",
+                 secure=get_settings().is_production, path=GOOGLE_PATH)
+    return r
+
+
+@router.get("/google/callback")
+def google_callback(request: Request, db: Db, tasks: BackgroundTasks, code: str = "", state: str = "",
+                    error: str = "", sentriq_google: Annotated[str | None, Cookie()] = None):
+    if error:
+        return to_login("error=cancelled")
+    try:
+        trip = json.loads(decrypt(sentriq_google or ""))
+        if not code or not hmac.compare_digest(trip["state"].encode(), state.encode()):
+            return to_login("error=expired")
+        person = google.claims(google.exchange(code, trip["verifier"]), trip["nonce"])
+    except InvalidToken:
+        return to_login("error=expired")
+    except google.GoogleError:
+        audit(db, "auth.google_failed", request)
+        db.commit()
+        return to_login("error=google")
+
+    user = db.scalar(select(User).where(User.google_sub == person["sub"]))
+    if not user:
+        if not google.owns_email(person):
+            return to_login("error=email")
+        email = person["email"].lower()
+        user = db.scalar(select(User).where(User.email == email).with_for_update())
+        if user and user.google_sub:
+            return to_login("error=other")
+        name = (str(person.get("name") or "").strip() or email.split("@")[0])[:120]
+        if not user:
+            user = User(email=email, name=name, google_sub=person["sub"], email_verified_at=now())
+            db.add(user)
+            try:
+                db.flush()
+            except IntegrityError:  # two tabs at the same moment
+                db.rollback()
+                return to_login("error=google")
+            audit(db, "auth.register", request, user.id, method="google")
+        elif user.is_active:
+            if not user.email_verified_at:
+                # Whoever typed this address in never proved it was theirs, so their password must not work.
+                user.password_hash, user.name, user.email_verified_at = None, name, now()
+                db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+                db.execute(delete(OneTimeToken).where(OneTimeToken.user_id == user.id))
+            else:
+                tasks.add_task(mailer.send, user.email, "Google login was added to your Sentriq account",
+                               "You can now log in to Sentriq with Google. Your password still works too.\n\n"
+                               "If this was not you, change your Google password now.")
+            user.google_sub = person["sub"]
+            audit(db, "auth.google_linked", request, user.id)
+    if not user.is_active:
+        return to_login("error=closed")
+    r = to_login("code" if user.mfa_enabled else "ok")
+    start_session(db, r, request, user, mfa_passed=False)
+    audit(db, "auth.login", request, user.id, mfa_pending=user.mfa_enabled, method="google")
+    db.commit()
+    r.background = tasks
+    return r
+
+
 def check_code(db, user: User, code: str) -> bool:
     code = code.strip().replace(" ", "")
     user = db.scalar(select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True))
@@ -213,8 +305,8 @@ def mfa_enable(body: CodeIn, request: Request, pair: SessionPair, user: CurrentU
 @router.post("/mfa/disable")
 def mfa_disable(body: DisableMfaIn, request: Request, user: CurrentUser, db: Db):
     rate_limit(f"mfa:{user.id}", 8, 900)
-    if not user.mfa_enabled or not verify_password(body.password, user.password_hash) or not check_code(
-            db, user, body.code):
+    known = user.password_hash is None or verify_password(body.password, user.password_hash)
+    if not user.mfa_enabled or not known or not check_code(db, user, body.code):
         raise HTTPException(400, "Password or code is not correct")
     user.mfa_enabled, user.mfa_secret_enc, user.recovery_hashes, user.mfa_last_step = False, None, [], None
     audit(db, "auth.mfa_disabled", request, user.id)
@@ -264,4 +356,5 @@ def reset(body: ResetIn, request: Request, db: Db):
 @router.get("/me")
 def me(user: CurrentUser):
     return {"id": user.id, "name": user.name, "email": user.email, "mfa_enabled": user.mfa_enabled,
-            "is_platform_admin": user.is_platform_admin, "created_at": user.created_at}
+            "is_platform_admin": user.is_platform_admin,
+            "has_password": user.password_hash is not None, "google": user.google_sub is not None, "created_at": user.created_at}

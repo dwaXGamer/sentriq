@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import account, admin, assessments, auth, compliance, domains, organisations
+from app.api import account, admin, assessments, auth, compliance, domains, monitoring, organisations
 from app.api.deps import COOKIE
 from app.core.config import get_settings
 
@@ -25,7 +25,7 @@ async def guard(request: Request, call_next):
 
 
 v1 = APIRouter(prefix="/api/v1")
-for module in (auth, account, organisations, domains, assessments, compliance, admin):
+for module in (auth, account, organisations, domains, assessments, monitoring, compliance, admin):
     v1.include_router(module.router)
 app.include_router(v1)
 

@@ -17,9 +17,9 @@ const MODULES = [
   ["email", "Sentriq Mail", "Checks if others can send email in your name, and if your domain records are in order."],
   ["shield", "Sentriq Shield", "Looks at your website from the outside: its certificate, protections and anything left open."],
   ["privacy", "Sentriq Privacy", "Asks 22 plain questions about how you handle personal data, then shows the gaps."],
+  ["monitoring", "Sentriq Monitor", "Repeats your checks on a schedule, shows what changed and emails you about it."],
 ];
 const PLANNED = [
-  ["bell", "Sentriq Monitor", "Will repeat your checks on a schedule and tell you when something changes."],
   ["search", "Sentriq Intelligence", "Will watch for newly found weaknesses in the software your site uses, and for lookalike domains."],
 ];
 
@@ -44,7 +44,7 @@ const FAQ = [
   ["Does a high score mean I am safe?", "No score can promise that. It means the things we checked, from the outside, looked good on that day. Backups, staff habits and strong passwords still matter."],
   ["Does this make me compliant with the law?", "No. The data protection check shows how ready you are, based on your own answers. It is not legal advice or an official certificate."],
   ["Who can see my results?", "Only the people you invite to your organisation. You choose whether each person can look, fix or manage."],
-  ["Does Sentriq watch my domain all the time?", "Not yet. You run a check when you want one, for example after changing your website or email. Automatic checks are planned."],
+  ["Does Sentriq watch my domain all the time?", "Not every minute, but it can repeat your checks for you. Turn on monitoring and Sentriq looks again every month, or every week or day on bigger plans. It emails you when something changes."],
   ["What does it cost?", "You can create an account and check one domain for free. Paid plans for more domains and bigger teams will come later."],
 ];
 const Tag = ({ children }: { children: React.ReactNode }) => <p className="mb-1 text-sm font-semibold text-accent">{children}</p>;
@@ -69,14 +69,14 @@ export default function Home() {
         </section>
         <section id="checks" className="py-20"><Areas rows={CHECKS} /></section>
         <section id="modules" className="pb-20"><h2 className="text-3xl sm:text-4xl">The modules inside Sentriq</h2><p className="mt-4 max-w-[62ch] text-soft">Each module does one job. They share one login, one score and one report.</p>
-          <div className="mt-9 grid gap-4 lg:grid-cols-3">
-            <article className="grid items-center gap-8 rounded-2xl bg-midnight p-7 text-white sm:grid-cols-[1fr_auto] sm:p-9 lg:col-span-3"><div><h3 className="text-2xl sm:text-3xl">Sentriq Assess</h3><p className="mt-3 max-w-[56ch] text-lg text-[#c9d6de]">The heart of the product. It runs every check while you watch, turns the results into one score, explains each problem in plain words and writes your PDF report.</p>
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <article className="grid items-center gap-8 rounded-2xl bg-midnight p-7 text-white sm:grid-cols-[1fr_auto] sm:col-span-2 sm:p-9 lg:col-span-4"><div><h3 className="text-2xl sm:text-3xl">Sentriq Assess</h3><p className="mt-3 max-w-[56ch] text-lg text-[#c9d6de]">The heart of the product. It runs every check while you watch, turns the results into one score, explains each problem in plain words and writes your PDF report.</p>
               <ul className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">{["Live checks, step by step", "One score, with reasons", "Fixes you can give to someone", "PDF reports in your style"].map((x) => <li key={x} className="flex items-center gap-3"><Icon name="check" className="text-aqua" />{x}</li>)}</ul></div>
               <Watch scores={{}} overall={100} track="#28465a" fill="#6ce1cf" className="hidden w-52 sm:block" /></article>
             {MODULES.map(([icon, t, d]) => <article key={t} className="card p-7"><Icon name={icon} className="size-8 text-accent" /><h3 className="mt-5 text-xl">{t}</h3><p className="mt-2 text-soft">{d}</p></article>)}
           </div>
-          <h3 className="mt-10 text-xl">Planned next</h3><p className="mt-1 text-soft">These are not in Sentriq yet.</p>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">{PLANNED.map(([icon, t, d]) => <article key={t} className="flex gap-5 rounded-2xl border-2 border-dashed border-line p-6"><Icon name={icon} className="mt-1 size-6 text-soft" /><div><h4 className="font-head font-semibold">{t}</h4><p className="mt-1 text-soft">{d}</p></div></article>)}</div></section>
+          <h3 className="mt-10 text-xl">Planned next</h3><p className="mt-1 text-soft">This is not in Sentriq yet.</p>
+          <div className="mt-5 grid gap-4">{PLANNED.map(([icon, t, d]) => <article key={t} className="flex gap-5 rounded-2xl border-2 border-dashed border-line p-6"><Icon name={icon} className="mt-1 size-6 text-soft" /><div><h4 className="font-head font-semibold">{t}</h4><p className="mt-1 text-soft">{d}</p></div></article>)}</div></section>
         <section className="grid items-center gap-10 pb-20 md:grid-cols-2 md:gap-16">
           <div><h2 className="text-3xl sm:text-4xl">Answers, not jargon</h2><p className="mt-4 max-w-[48ch] text-soft">Every problem says what is wrong, why it matters and what to do about it. Give it to a colleague, set a date, then check again. Sentriq marks it as fixed only when the check passes.</p><p className="mt-4 max-w-[48ch] text-soft">You can also download the whole result as a PDF for your team, your board or a client.</p></div>
           <article className="card p-6 shadow-[0_24px_60px_-30px_rgb(16_29_43/.35)] sm:p-8" aria-label="A real finding from our own domain">

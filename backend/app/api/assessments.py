@@ -1,10 +1,10 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import Db, Tenant, audit, owned, tenant
@@ -15,12 +15,11 @@ from app.models import (
     Membership, Organisation, RemediationAction, RiskScore, Role, ScanResult, Severity, User, now,
 )
 from app.scanner.engine import scope_for
-from app.services import livelog
+from app.services import livelog, monitoring
 from app.services.report import assessment_pdf
 from app.workers.tasks import run_assessment
 
 router = APIRouter(tags=["Assessments and findings"])
-STUCK = timedelta(minutes=15)
 
 
 class AssessmentIn(BaseModel):
@@ -40,7 +39,7 @@ def score_view(s: RiskScore | None) -> dict | None:
 
 def view(db, a: Assessment) -> dict:
     s = db.scalar(select(RiskScore).where(RiskScore.assessment_id == a.id))
-    return {"id": a.id, "domain_id": a.domain_id, "domain": a.domain.name, "status": a.status, "scope": a.scope,
+    return {"id": a.id, "domain_id": a.domain_id, "domain": a.domain.name, "status": a.status, "scheduled": a.scheduled, "scope": a.scope,
             "created_at": a.created_at, "completed_at": a.completed_at, "error": a.error, "score": score_view(s)}
 
 
@@ -53,12 +52,11 @@ def start(body: AssessmentIn, request: Request, db: Db, t: Tenant = tenant("asse
     db.execute(select(Organisation.id).where(Organisation.id == t.org.id).with_for_update())
     month = now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     used = db.scalar(select(func.count()).select_from(Assessment).where(
-        Assessment.organisation_id == t.org.id, Assessment.created_at >= month, Assessment.status != A.FAILED))
+        Assessment.organisation_id == t.org.id, Assessment.created_at >= month, Assessment.status != A.FAILED,
+        Assessment.scheduled.is_(False)))  # monitoring has its own limits
     if used >= limits(t.org.plan)["assessments_per_month"]:
         raise HTTPException(403, "You have used all assessments in your plan this month")
-    db.execute(update(Assessment).where(
-        Assessment.domain_id == d.id, Assessment.status.in_([A.QUEUED, A.RUNNING]),
-        Assessment.created_at < now() - STUCK).values(status=A.FAILED, error="Timed out", completed_at=now()))
+    monitoring.close_stuck(db, d.id)
     a = Assessment(organisation_id=t.org.id, domain_id=d.id, initiated_by=t.user.id, scope=scope_for(d.name))
     db.add(a)
     try:

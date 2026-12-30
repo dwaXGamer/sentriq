@@ -21,6 +21,18 @@ First time on a new computer:
 | Scan worker (Celery) | `backend/app/workers` | none |
 | PostgreSQL, Redis | `docker-compose.yml` | 55443, 63790 |
 
+## Login with Google
+
+1. In https://console.cloud.google.com create a project, then an OAuth client of type "Web application".
+2. Add this authorised redirect address: `http://localhost:3900/api/v1/auth/google/callback`. When Sentriq is online, add the same path on the real domain.
+3. Copy `backend/.env.example` to `backend/.env`, fill in the two Google values, then restart `dev.sh`.
+
+Until then the button explains that the keys are missing. In production it is hidden without them. `backend/.env` is never committed.
+
+## Automatic checks
+
+`dev.sh` also runs the clock (Celery beat) that starts scheduled checks. It only works while Sentriq is running. In production run exactly one clock: `-B` on a single worker, or a separate `celery beat`.
+
 ## Tests
 
     (cd backend && .venv/bin/pytest -q)

@@ -90,7 +90,8 @@ class User(IdMixin, Base):
     __tablename__ = "users"
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(120))
-    password_hash: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str | None] = mapped_column(String(255))  # empty for people who only use Google
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     email_verified_at: Mapped[datetime | None]
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_platform_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -143,6 +144,7 @@ class Membership(IdMixin, Base):
     organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     role: Mapped[Role] = mapped_column(_enum(Role))
+    changes_seen_at: Mapped[datetime | None]
     user: Mapped[User] = relationship(lazy="joined")
     organisation: Mapped[Organisation] = relationship(lazy="joined")
 
@@ -185,6 +187,7 @@ class Assessment(IdMixin, Base):
     domain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("domains.id", ondelete="CASCADE"), index=True)
     initiated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     status: Mapped[AssessmentStatus] = mapped_column(_enum(AssessmentStatus), default=AssessmentStatus.QUEUED)
+    scheduled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     scope: Mapped[dict] = mapped_column(default=dict)
     started_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None]
@@ -253,6 +256,29 @@ class RiskScore(IdMixin, Base):
     overall: Mapped[float | None] = mapped_column(Float)
     categories: Mapped[dict] = mapped_column(default=dict)
     version: Mapped[str] = mapped_column(String(20))
+
+
+class Monitor(IdMixin, Base):
+    """How often one domain is checked without anyone pressing a button."""
+    __tablename__ = "monitoring_configurations"
+    organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
+    domain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("domains.id", ondelete="CASCADE"), unique=True)
+    frequency: Mapped[str] = mapped_column(String(10))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    next_run_at: Mapped[datetime] = mapped_column(index=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+
+
+class Change(IdMixin, Base):
+    """Something that is different from the last time we could look."""
+    __tablename__ = "monitoring_changes"
+    organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisations.id", ondelete="CASCADE"), index=True)
+    domain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("domains.id", ondelete="CASCADE"), index=True)
+    assessment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("assessments.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # problem | fixed | config | score | paused
+    tone: Mapped[str] = mapped_column(String(10))  # worse | better | info
+    title: Mapped[str] = mapped_column(String(300))
+    detail: Mapped[dict] = mapped_column(default=dict)
 
 
 class ComplianceAssessment(IdMixin, Base):

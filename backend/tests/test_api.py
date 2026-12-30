@@ -284,7 +284,8 @@ def test_every_route_needs_login():
 
     from app.main import app
     public = {"/api/v1/auth/" + x for x in ("register", "resend-verification", "verify-email", "login",
-                                            "forgot-password", "reset-password")} | {"/api/health"}
+                                            "forgot-password", "reset-password", "options", "google/start",
+                                            "google/callback")} | {"/api/health"}
     c = TestClient(app, headers={"Origin": "http://localhost:3900", "X-Organisation-Id": str(uuid.uuid4())})
     for path, methods in app.openapi()["paths"].items():
         for m in methods:

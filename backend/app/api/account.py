@@ -28,6 +28,7 @@ class Preferences(BaseModel):
     hidden: Annotated[list[Literal["glance", "setup", "history"]], Field(max_length=3)] = []
     email_done: bool = False
     email_serious: bool = True
+    email_changes: bool = True
 
 
 def preferences(user) -> dict:

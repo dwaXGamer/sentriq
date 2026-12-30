@@ -26,7 +26,7 @@ async function signUp(p: Page, name: string, email: string) {
   await p.goto("/register");
   await p.getByLabel("Your name").fill(name);
   await p.getByLabel("Work email").fill(email);
-  await p.getByLabel("Password").fill(PASS);
+  await p.getByLabel("Password", { exact: true }).fill(PASS);
   await p.getByRole("button", { name: "Create account" }).click();
   await expect(p.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(async () => link(email, "Confirm")).toPass({ timeout: 5000 });
@@ -38,7 +38,7 @@ async function signUp(p: Page, name: string, email: string) {
 async function login(p: Page, email: string) {
   await p.goto("/login");
   await p.getByLabel("Email").fill(email);
-  await p.getByLabel("Password").fill(PASS);
+  await p.getByLabel("Password", { exact: true }).fill(PASS);
   await p.getByRole("button", { name: "Log in" }).click();
 }
 
@@ -129,6 +129,24 @@ test("a business signs up, checks its domain and works on the results", async ({
   await expect(page.locator("#dnssec").getByText("To fix")).toBeVisible();
   await page.getByPlaceholder("Find a word").fill("");
 
+  // Made-up changes, only in this throwaway database, to test how they are shown.
+  await page.getByRole("link", { name: "Monitoring", exact: true }).click();
+  await expect(page.getByText("No changes yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Every day/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Every month" }).click();
+  await expect(page.getByText("On watch", { exact: true })).toBeVisible();
+  await expect(page.getByText("In 30 days")).toBeVisible();
+  execFileSync("docker", ["exec", "sentriq-pg", "psql", "-U", "sentriq", "sentriq_e2e", "-v", "ON_ERROR_STOP=1", "-c", `
+    insert into monitoring_changes (id, created_at, organisation_id, domain_id, assessment_id, kind, tone, title, detail)
+    select gen_random_uuid(), now(), a.organisation_id, a.domain_id, a.id, x.* from (select * from assessments order by created_at desc limit 1) a, (values
+      ('problem', 'worse', 'No HSTS header', '{"severity":"MEDIUM"}'::jsonb), ('config', 'info', 'Mail servers changed', '{"before":"mx1.example.com","after":"mx2.example.com"}'::jsonb),
+      ('fixed', 'better', 'No CAA record', '{}'::jsonb), ('score', 'worse', 'Score went down from 94 to 90', '{}'::jsonb)) x`]);
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: "Monitoring 4 new changes" }).click();
+  await expect(page.getByText("mx2.example.com")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Monitoring", exact: true })).toBeVisible(); // the count clears once you have looked
+  await shot(page, "05b-monitoring");
+
   await page.getByRole("link", { name: "Data protection", exact: true }).click();
   await page.getByRole("button", { name: "Start" }).click();
   const yes = page.getByRole("radio", { name: "Yes", exact: true });
@@ -150,7 +168,7 @@ test("a business signs up, checks its domain and works on the results", async ({
   await other.goto(link("viewer@example.com", "Join"));
   await other.getByRole("link", { name: "Log in" }).click();
   await other.getByLabel("Email").fill("viewer@example.com");
-  await other.getByLabel("Password").fill(PASS);
+  await other.getByLabel("Password", { exact: true }).fill(PASS);
   await other.getByRole("button", { name: "Log in" }).click();
   await other.getByRole("button", { name: "Join" }).click();
   await expect(other.getByRole("heading", { name: "Fix these first" })).toBeVisible();
@@ -200,12 +218,21 @@ test("a business signs up, checks its domain and works on the results", async ({
   await expect(page.getByRole("heading", { name: "Fix these first" })).toBeVisible();
   await shot(page, "08-dark");
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ["/", "/login", "/app", "/app/domains", "/app/assessments", "/app/findings", "/app/privacy", "/app/guide", "/app/team", "/app/settings", "/app/settings?tab=look", "/app/settings?tab=security", "/app/settings?tab=report", "/admin"]) {
+  for (const path of ["/", "/login", "/app", "/app/domains", "/app/assessments", "/app/findings", "/app/monitoring", "/app/privacy", "/app/guide", "/app/team", "/app/settings", "/app/settings?tab=look", "/app/settings?tab=security", "/app/settings?tab=report", "/admin"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(over, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
-    if (["/", "/app", "/app/findings"].includes(path)) await shot(page, `m${path.replaceAll("/", "-")}`);
+    if (["/", "/app", "/app/findings", "/app/monitoring"].includes(path)) await shot(page, `m${path.replaceAll("/", "-")}`);
   }
+  // The real clock, queue and worker: a check falls due, the ownership record is gone from real DNS,
+  // so nothing is scanned and monitoring stops itself.
+  execFileSync("docker", ["exec", "sentriq-pg", "psql", "-U", "sentriq", "sentriq_e2e", "-c", "update domains set verified_at = now() - interval '60 days'", "-c", "update monitoring_configurations set next_run_at = now()"]);
+  await expect(async () => {
+    await page.goto("/app/monitoring");
+    await expect(page.getByText("We could not confirm that this domain is still yours").first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 25000 });
+  const box = `${process.env.SENTRIQ_STORAGE_DIR}/outbox`;
+  await expect.poll(() => readdirSync(box).some((f) => readFileSync(`${box}/${f}`, "utf8").includes("Subject: Monitoring stopped for"))).toBe(true);
   expect(problems).toEqual([]);
 });

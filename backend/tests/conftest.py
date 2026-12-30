@@ -6,7 +6,7 @@ TEST_REDIS = os.environ.get("TEST_REDIS", "9")
 
 os.environ.update(SENTRIQ_DATABASE_URL=f"postgresql+psycopg://sentriq:sentriq_dev_only@127.0.0.1:55443/{TEST_DB}",
                   SENTRIQ_REDIS_URL=f"redis://127.0.0.1:63790/{TEST_REDIS}", SENTRIQ_STORAGE_DIR=tempfile.mkdtemp(),
-                  SENTRIQ_SCAN_REQUEST_DELAY="0", SENTRIQ_SMTP_HOST="", SENTRIQ_ENV="development")
+                  SENTRIQ_SCAN_REQUEST_DELAY="0", SENTRIQ_SMTP_HOST="", SENTRIQ_GOOGLE_CLIENT_ID="", SENTRIQ_GOOGLE_CLIENT_SECRET="", SENTRIQ_ENV="development")
 
 import email
 import email.policy

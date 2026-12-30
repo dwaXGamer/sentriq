@@ -331,5 +331,16 @@
   "why": "A stolen password is not enough to get in.",
   "who": null,
   "checks": []
+ },
+ {
+  "id": "monitoring",
+  "name": "Monitoring",
+  "full": null,
+  "group": "sentriq",
+  "what": "Sentriq repeats your checks on a schedule and tells you when something is different.",
+  "like": "A night guard who walks the same route and notices an open window.",
+  "why": "Websites and domain records change without anyone meaning to. Finding out early gives you time to fix it.",
+  "who": null,
+  "checks": []
  }
 ]

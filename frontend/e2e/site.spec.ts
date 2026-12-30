@@ -16,7 +16,7 @@ test("home page: frosted header, phone menu and film", async ({ page }) => {
   }
   await expect(page.getByRole("link", { name: "Brandon Mushori" })).toBeVisible(); // the licence needs this credit
   for (const name of ["Assess", "Mail", "Shield", "Privacy", "Monitor", "Intelligence"]) await expect(page.getByRole("heading", { name: `Sentriq ${name}` })).toBeVisible();
-  await expect(page.getByText("These are not in Sentriq yet")).toBeVisible();
+  await expect(page.getByText("This is not in Sentriq yet")).toBeVisible();
   const bar = page.locator("header.bar");
   await expect(bar).not.toHaveClass(/\bon\b/);
 
@@ -51,4 +51,16 @@ test("film waits for the visitor when they prefer less motion", async ({ browser
   await page.waitForTimeout(1200);
   expect(await film.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await page.close();
+});
+
+test("login offers Google and explains when its keys are missing", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Continue with Google" }).click();
+  await expect(page.getByText("Login with Google is not switched on yet")).toBeVisible();
+  expect(page.url()).not.toContain("#");
+  await page.getByLabel("Password", { exact: true }).fill("shown");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "text");
 });

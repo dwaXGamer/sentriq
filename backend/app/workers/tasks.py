@@ -11,7 +11,7 @@ from app.models import (
     DomainStatus, RiskScore, ScanResult, now,
 )
 from app.scanner.engine import MODULES, run_all
-from app.services import alerts, findings, livelog, scoring
+from app.services import alerts, findings, livelog, monitoring, scoring
 from app.services.frameworks import frameworks
 from app.services.verification import still_owned
 from app.workers.celery_app import celery
@@ -33,6 +33,7 @@ def fail(assessment_id: uuid.UUID, reason: str) -> None:
     with SessionLocal() as db:
         db.execute(update(Assessment).where(Assessment.id == assessment_id, Assessment.status.in_(
             [A.QUEUED, A.RUNNING])).values(status=A.FAILED, error=reason, completed_at=now()))
+        monitoring.retry_tomorrow(db, assessment_id)
         db.commit()
 
 
@@ -60,6 +61,8 @@ def _run(aid: uuid.UUID) -> None:
         domain = db.get(Domain, a.domain_id)
         # Permission is checked again here, not only when the button was pressed.
         allowed = domain.status == DomainStatus.VERIFIED and not domain.deleted_at and still_owned(db, domain)
+        if not allowed and domain.status == DomainStatus.REVOKED:
+            monitoring.pause_domain(db, domain, monitoring.LOST)
         db.commit()
         if not allowed:
             return fail(aid, "Domain ownership could not be confirmed, so nothing was scanned")
@@ -85,10 +88,12 @@ def _run(aid: uuid.UUID) -> None:
         for r in results:
             db.add(ScanResult(organisation_id=a.organisation_id, assessment_id=aid, check_id=r.check_id,
                               category=r.category, outcome=r.outcome, data=json.loads(json.dumps(r.as_dict()))))
-        fresh = findings.apply(db, a, results)
+        fresh, fixed = findings.apply(db, a, results)
         s = scoring.score(results, privacy_score(db, a.organisation_id))
         db.add(RiskScore(organisation_id=a.organisation_id, domain_id=domain.id, assessment_id=aid,
                          overall=s["overall"], categories=s["categories"], version=s["version"]))
+        changes = monitoring.compare(db, a, results, fresh, fixed, s["overall"])
+        monitoring.watch_certificate(db, domain.id, results)
         done = db.execute(update(Assessment).where(Assessment.id == aid, Assessment.status == A.RUNNING).values(
             log=livelog.read(aid), status=A.PARTIAL if scoring.is_incomplete(results) else A.COMPLETED, completed_at=now())).rowcount
         # If it was marked failed as stuck meanwhile, drop these results.
@@ -97,6 +102,21 @@ def _run(aid: uuid.UUID) -> None:
             return
         db.commit()
         try:
-            alerts.assessment_done(db, a, s["overall"], fresh)
+            alerts.assessment_done(db, a, s["overall"], fresh, changes)
         except Exception:
             log.exception("emails for assessment %s failed", aid)  # the results are already safe
+
+
+@celery.task(name="sentriq.monitor_tick")
+def monitor_tick() -> None:
+    """Starts every scheduled check that is due. Safe to run twice at once: each row is claimed under a lock."""
+    with SessionLocal() as db:
+        due = monitoring.claim_due(db)
+    for aid in due:
+        try:
+            run_assessment.apply_async(args=[str(aid)], retry=False)
+        except Exception:
+            log.exception("could not queue scheduled assessment %s", aid)
+            fail(aid, "The scan queue is not available")
+            with SessionLocal() as db:
+                monitoring.try_again_soon(db, aid)

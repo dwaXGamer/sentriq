@@ -24,10 +24,12 @@ export function Title({ children, note, action }: { children: ReactNode; note?: 
 }
 
 export function Field({ label, hint, ...p }: { label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const id = useId();
+  const id = useId(), [shown, setShown] = useState(false), secret = p.type === "password";
   return (
     <div><label htmlFor={id} className="mb-1.5 block font-medium">{label}</label>
-      <input id={id} className="field" aria-describedby={hint ? `${id}-hint` : undefined} {...p} />
+      <div className="relative"><input id={id} className={`field ${secret ? "pr-12" : ""}`} aria-describedby={hint ? `${id}-hint` : undefined} {...p} type={secret && shown ? "text" : p.type} />
+        {secret && <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-soft hover:text-ink">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" />{shown && <path d="m4 20 16-16" />}</svg></button>}</div>
       {hint && <p id={`${id}-hint`} className="mt-1 text-sm text-soft">{hint}</p>}</div>
   );
 }

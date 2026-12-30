@@ -9,10 +9,10 @@ from app.scanner.types import CheckResult, Outcome
 BLOCKERS = {"website.reachable", "website.scope", "website.none", "exposure.scan"}
 
 
-def apply(db: Session, a: Assessment, results: list[CheckResult]) -> list[Finding]:
-    """Returns the problems that are new or came back."""
+def apply(db: Session, a: Assessment, results: list[CheckResult]) -> tuple[list[Finding], list[Finding]]:
+    """Returns the problems that are new or came back, and the ones that are now fixed."""
     existing = {(f.check_id, f.asset): f for f in db.scalars(select(Finding).where(Finding.domain_id == a.domain_id))}
-    seen, stamp, fresh = set(), now(), []
+    seen, stamp, fresh, fixed = set(), now(), [], []
 
     def note(f: Finding, action: str, text: str) -> None:
         db.add(RemediationAction(organisation_id=a.organisation_id, finding_id=f.id, action=action, note=text))
@@ -20,6 +20,7 @@ def apply(db: Session, a: Assessment, results: list[CheckResult]) -> list[Findin
     def resolve(f: Finding) -> None:
         if f.status != F.RESOLVED:
             f.status, f.resolved_at = F.RESOLVED, stamp
+            fixed.append(f)
             note(f, "VERIFIED_FIXED", "A new assessment no longer sees this problem")
 
     for r in results:
@@ -56,4 +57,4 @@ def apply(db: Session, a: Assessment, results: list[CheckResult]) -> list[Findin
     for (check_id, _), f in existing.items():
         if (check_id, f.asset) not in seen and f.category not in unclear and check_id.split(".")[0] not in unknown:
             resolve(f)
-    return fresh
+    return fresh, fixed

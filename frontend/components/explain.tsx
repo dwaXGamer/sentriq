@@ -5,7 +5,7 @@ import { Icon } from "@/components/dash";
 import { api, useApi } from "@/lib/api";
 
 export type Term = { id: string; name: string; full: string | null; group: string; what: string; like: string; why: string; who: string | null; checks: string[] };
-export type Prefs = { theme: "light" | "dark" | "system"; accent: string; text: string; motion: string; start: string; explain: boolean; hidden: string[]; email_done: boolean; email_serious: boolean };
+export type Prefs = { theme: "light" | "dark" | "system"; accent: string; text: string; motion: string; start: string; explain: boolean; hidden: string[]; email_done: boolean; email_serious: boolean; email_changes: boolean };
 type Ctx = { terms: Term[]; termFor: (checkOrId: string) => Term | undefined; explain: (id: string) => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => Promise<void> };
 const Context = createContext<Ctx | null>(null);
 export const useApp = () => useContext(Context)!;

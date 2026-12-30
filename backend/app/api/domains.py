@@ -4,13 +4,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import Db, Tenant, audit, owned, tenant
 from app.core.limits import rate_limit
 from app.core.plans import limits
-from app.models import Domain, DomainStatus as D, Organisation, RiskScore, now
+from app.models import Domain, DomainStatus as D, Monitor, Organisation, RiskScore, now
 from app.scanner.dns import DnsUnknown
 from app.scanner.domains import InvalidDomain, normalise_domain
 from app.services import verification as ver
@@ -136,6 +136,7 @@ def selectors(domain_id: uuid.UUID, body: SelectorsIn, request: Request, db: Db,
 def delete(domain_id: uuid.UUID, request: Request, db: Db, t: Tenant = tenant("domains")):
     d = owned(db, Domain, domain_id, t)
     d.deleted_at, d.status = now(), D.REVOKED
+    db.execute(update(Monitor).where(Monitor.domain_id == d.id).values(is_active=False))
     audit(db, "domain.removed", request, t.user.id, t.org.id, d.name)
     db.commit()
     return {"ok": True}

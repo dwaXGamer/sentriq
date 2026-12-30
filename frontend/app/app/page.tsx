@@ -11,7 +11,7 @@ import { can, useOrg } from "@/lib/org";
 const LEVELS = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"];
 export default function Overview() {
   const { org, me } = useOrg(), { prefs, termFor } = useApp(), router = useRouter();
-  const domains = useApi<any[]>("/domains"), runs = useApi<any[]>("/assessments"), team = useApi<any[]>("/members"), review = useApi<any[]>("/compliance/assessments");
+  const domains = useApi<any[]>("/domains"), runs = useApi<any[]>("/assessments"), team = useApi<any[]>("/members"), review = useApi<any[]>("/compliance/assessments"), watch = useApi<any[]>("/monitoring/configurations");
   const finds = useApi<any[]>("/findings?status=OPEN&status=REOPENED&status=ACKNOWLEDGED&status=IN_PROGRESS");
   const [picked, setPicked] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   const domain = domains.data?.find((d) => d.id === picked) ?? domains.data?.find((d) => d.score !== null) ?? domains.data?.[0];
@@ -37,6 +37,7 @@ export default function Overview() {
   const points = done.filter((r) => r.score.overall !== null).slice(0, 12).reverse().map((r) => ({ id: r.id, at: r.created_at, score: r.score.overall }));
   const steps: [boolean, string, string, string][] = [
     [!!c?.completed_at, "Answer the data protection questions", c ? `${answered} of ${c.framework.controls.length} answered` : "22 plain questions, stop any time", "/app/privacy"],
+    [!!watch.data?.some((w) => w.is_active), "Let Sentriq keep watch", "Repeat the checks on a schedule", "/app/monitoring"],
     [me.mfa_enabled, "Turn on two-step login", "Keeps your results private if a password leaks", "/app/settings?tab=security"],
     [(team.data?.length ?? 0) > 1, "Invite someone who can help", "Your IT person or a colleague", "/app/team"]];
   const left = prefs.hidden.includes("setup") ? 0 : steps.filter(([ok]) => !ok).length;
